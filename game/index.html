@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Emberfall Hollow — Colony Sim</title>
+<style>
+  :root{
+    --charcoal:#221d18; --charcoal2:#2e2721; --panel:#33291f; --panel2:#3d3226;
+    --amber:#e8a33d; --amber2:#f5c86b; --moss:#8aa864; --moss2:#6d8a4e;
+    --cream:#f2e7d0; --muted:#b9a88f; --red:#d96a4a; --blue:#7fa8b8;
+    --border:#57483a; --ink:#241d16;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--charcoal);
+    font-family:Georgia,'Times New Roman',serif;color:var(--cream)}
+  #app{width:1280px;height:900px;margin:0 auto;display:flex;flex-direction:column}
+  /* ---------- top bar ---------- */
+  #topbar{display:flex;align-items:center;gap:10px;padding:8px 12px;
+    background:linear-gradient(180deg,#3a2f24,#2b231b);border-bottom:2px solid var(--amber)}
+  #title{font-size:22px;font-weight:bold;color:var(--amber2);letter-spacing:.5px;white-space:nowrap}
+  #title small{display:block;font-size:11px;color:var(--muted);letter-spacing:1px}
+  .res{display:flex;align-items:center;gap:5px;background:var(--charcoal2);
+    border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:14px;white-space:nowrap}
+  .res b{color:var(--amber2);font-size:15px}
+  .dot{width:11px;height:11px;border-radius:50%;display:inline-block;box-shadow:inset 0 -2px 3px rgba(0,0,0,.5)}
+  #clockbox{margin-left:auto;text-align:right;line-height:1.15}
+  #daylabel{font-size:17px;font-weight:bold;color:var(--amber2)}
+  #seasonlabel{font-size:12px;color:var(--muted)}
+  #speedbtns{display:flex;gap:4px}
+  .sbtn{background:var(--panel2);color:var(--cream);border:1px solid var(--border);
+    border-radius:6px;padding:6px 10px;font-size:14px;cursor:pointer;font-family:inherit}
+  .sbtn.on{background:var(--amber);color:var(--ink);font-weight:bold;border-color:var(--amber2)}
+  .sbtn:hover{border-color:var(--amber2)}
+  /* ---------- middle ---------- */
+  #mid{flex:1;display:flex;min-height:0}
+  #roster{width:196px;background:var(--panel);border-right:1px solid var(--border);
+    padding:8px;overflow-y:auto}
+  #roster h3{margin:2px 0 8px;font-size:13px;letter-spacing:1px;color:var(--amber2);
+    border-bottom:1px solid var(--border);padding-bottom:4px}
+  .cit{padding:6px 7px;margin-bottom:6px;background:var(--charcoal2);border:1px solid var(--border);
+    border-radius:6px;cursor:pointer;font-size:13px}
+  .cit.sel{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+  .cit .nm{font-weight:bold;color:var(--cream)}
+  .cit .jb{color:var(--muted);font-size:12px}
+  .bar{height:6px;background:#1a1512;border-radius:3px;margin-top:3px;overflow:hidden}
+  .bar i{display:block;height:100%}
+  .needrow{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:2px}
+  /* ---------- map ---------- */
+  #mapwrap{position:relative;flex:1;background:#191410;display:flex;align-items:center;justify-content:center}
+  #game{display:block;border:2px solid var(--border);border-radius:4px;cursor:pointer;
+    box-shadow:0 8px 30px rgba(0,0,0,.55)}
+  #hint{position:absolute;left:12px;bottom:8px;font-size:12px;color:var(--muted);
+    background:rgba(20,15,10,.75);padding:3px 8px;border-radius:4px}
+  /* build menu overlay (opens OVER the map) */
+  #buildmenu{position:absolute;top:10px;right:10px;width:252px;max-height:560px;overflow-y:auto;
+    background:rgba(51,41,31,.97);border:2px solid var(--amber);border-radius:8px;padding:10px;
+    box-shadow:0 10px 30px rgba(0,0,0,.6);display:none}
+  #buildmenu.open{display:block}
+  #buildmenu h3{margin:0 0 4px;font-size:15px;color:var(--amber2)}
+  #buildmenu .sub{font-size:11px;color:var(--muted);margin-bottom:8px}
+  .bcard{display:flex;gap:8px;align-items:center;background:var(--charcoal2);
+    border:1px solid var(--border);border-radius:6px;padding:6px;margin-bottom:6px;cursor:pointer}
+  .bcard:hover{border-color:var(--amber)}
+  .bcard.locked{opacity:.45;cursor:not-allowed}
+  .bcard.sel{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+  .bcard canvas{flex:0 0 44px;border-radius:4px;background:#241d16}
+  .bcard .bi{flex:1;font-size:13px;line-height:1.25}
+  .bcard .bi b{color:var(--cream)}
+  .bcard .cost{font-size:11px;color:var(--amber2)}
+  .bcard .lock{font-size:11px;color:var(--red)}
+  .bcard .key{font-size:11px;color:var(--muted)}
+  #buildclose{width:100%;margin-top:2px}
+  /* selected panel overlay (bottom-left over map) */
+  #selpanel{position:absolute;left:10px;top:10px;width:250px;background:rgba(51,41,31,.97);
+    border:1px solid var(--border);border-radius:8px;padding:10px;display:none;
+    box-shadow:0 8px 24px rgba(0,0,0,.55)}
+  #selpanel.open{display:block}
+  #selpanel h3{margin:0 0 2px;font-size:16px;color:var(--amber2)}
+  #selpanel .sub{font-size:12px;color:var(--muted);margin-bottom:6px}
+  #selpanel .stat{font-size:13px;line-height:1.5}
+  #selpanel .warn{color:var(--red);font-weight:bold}
+  /* ---------- bottom ---------- */
+  #bottom{height:132px;display:flex;background:var(--panel);border-top:2px solid var(--amber)}
+  #logbox{flex:1;padding:8px 12px;overflow-y:auto;font-size:13px;line-height:1.45}
+  #logbox h3{margin:0 0 4px;font-size:12px;letter-spacing:1px;color:var(--amber2)}
+  #log div{color:var(--cream)}
+  #log div.ev{color:var(--amber2)}
+  #log div.bad{color:#ef9a7d}
+  #objectives{width:300px;border-left:1px solid var(--border);padding:8px 12px;font-size:13px;line-height:1.5}
+  #objectives h3{margin:0 0 4px;font-size:12px;letter-spacing:1px;color:var(--amber2)}
+  #objectives .done{color:var(--moss);text-decoration:line-through}
+  #warnbanner{display:none;background:#5a2a1c;color:#ffd9c9;text-align:center;
+    padding:5px;font-size:14px;font-weight:bold;border-bottom:1px solid #8a4a34}
+  #warnbanner.show{display:block}
+  /* event modal */
+  #modal{position:fixed;inset:0;background:rgba(10,7,4,.7);display:none;
+    align-items:center;justify-content:center;z-index:20}
+  #modal.open{display:flex}
+  #modalcard{width:520px;background:var(--panel);border:2px solid var(--amber);border-radius:10px;padding:18px}
+  #modalcard h2{margin:0 0 6px;color:var(--amber2);font-size:20px}
+  #modalcard p{font-size:14px;line-height:1.5}
+  #modalcard .opts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  #modalcard button{text-align:left;background:var(--charcoal2);color:var(--cream);
+    border:1px solid var(--border);border-radius:6px;padding:10px;font-size:14px;cursor:pointer;font-family:inherit}
+  #modalcard button:hover{border-color:var(--amber)}
+  #modalcard button b{color:var(--amber2)}
+  #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div id="title">Emberfall Hollow<small>A COLONY ON THE ASH-MEADOW</small></div>
+    <div class="res"><span class="dot" style="background:#8a5a2e"></span>Wood <b id="r-wood">0</b></div>
+    <div class="res"><span class="dot" style="background:#9a9a92"></span>Stone <b id="r-stone">0</b></div>
+    <div class="res"><span class="dot" style="background:#c9a13b"></span>Food <b id="r-food">0</b></div>
+    <div class="res"><span class="dot" style="background:#b07a3a"></span>Planks <b id="r-planks">0</b></div>
+    <div class="res"><span class="dot" style="background:#d96a4a"></span>Meals <b id="r-meals">0</b></div>
+    <div class="res"><span class="dot" style="background:#7fa8b8"></span>Tools <b id="r-tools">0</b></div>
+    <div class="res"><span class="dot" style="background:#e8c33d"></span>Gold <b id="r-gold">0</b></div>
+    <div id="clockbox"><div id="daylabel">Day 1 — Spring</div><div id="seasonlabel">06:00 · Clear skies</div></div>
+    <div id="speedbtns">
+      <button class="sbtn" id="btn-pause" title="Pause (Space)">⏸</button>
+      <button class="sbtn on" id="btn-1x" title="Normal speed (1)">1×</button>
+      <button class="sbtn" id="btn-2x" title="Fast (2)">2×</button>
+      <button class="sbtn" id="btn-4x" title="Fastest (3)">4×</button>
+      <button class="sbtn" id="btn-build" title="Build menu (B)">🔨 Build</button>
+      <button class="sbtn" id="btn-mute" title="Mute (M)">♪</button>
+    </div>
+  </div>
+  <div id="warnbanner">⚠ STARVATION RISK — food and meals are nearly gone. Grow food, cook meals, or trade.</div>
+  <div id="mid">
+    <div id="roster"><h3>COLONISTS</h3><div id="citlist"></div></div>
+    <div id="mapwrap">
+      <canvas id="game" width="768" height="576" aria-label="Emberfall Hollow colony map"></canvas>
+      <div id="selpanel"></div>
+      <div id="buildmenu">
+        <h3>🔨 Build</h3>
+        <div class="sub">Click a card, then click a free tile. Right-click / Esc cancels. Refund on cancel.</div>
+        <div id="buildlist"></div>
+        <button class="sbtn" id="buildclose">Close (B)</button>
+      </div>
+      <div id="hint">Click a colonist to inspect · Click a tile to order work · B = build · Space = pause · 1/2/3 = speed</div>
+    </div>
+  </div>
+  <div id="bottom">
+    <div id="logbox"><h3>SETTLEMENT LOG</h3><div id="log"></div></div>
+    <div id="objectives"><h3>FOUNDER'S LEDGER</h3><div id="objlist"></div></div>
+  </div>
+</div>
+<div id="modal"><div id="modalcard"><h2 id="mtitle"></h2><p id="mtext"></p><div class="opts" id="mopts"></div></div></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script src="./src/state.js"></script>
+<script src="./src/map.js"></script>
+<script src="./src/resources.js"></script>
+<script src="./src/buildings.js"></script>
+<script src="./src/needs.js"></script>
+<script src="./src/colonists.js"></script>
+<script src="./src/time.js"></script>
+<script src="./src/events.js"></script>
+<script src="./src/audio.js"></script>
+<script src="./src/input.js"></script>
+<script src="./src/render.js"></script>
+<script src="./src/ui.js"></script>
+<script src="./src/main.js"></script>
+</body>
+</html>
